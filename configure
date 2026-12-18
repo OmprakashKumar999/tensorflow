@@ -1,15 +1,39 @@
+
 #!/usr/bin/env bash
 
 set -e
 set -o pipefail
 
-if [ -z "$PYTHON_BIN_PATH" ]; then
-  PYTHON_BIN_PATH=$(which python3 || which python || true)
+# Detect Python interpreter if not explicitly provided
+if [ -z "${PYTHON_BIN_PATH:-}" ]; then
+  if command -v python3 >/dev/null 2>&1; then
+    PYTHON_BIN_PATH=$(command -v python3)
+  elif command -v python >/dev/null 2>&1; then
+    PYTHON_BIN_PATH=$(command -v python)
+  else
+    echo "Error: Python was not found. Please install Python 3." >&2
+    exit 1
+  fi
 fi
 
-# Set all env variables
+# Validate the selected Python interpreter
+if ! command -v "$PYTHON_BIN_PATH" >/dev/null 2>&1; then
+  echo "Error: Python interpreter '$PYTHON_BIN_PATH' was not found." >&2
+  exit 1
+fi
+
+# Locate and validate configure.py
 CONFIGURE_DIR=$(dirname "$0")
-"$PYTHON_BIN_PATH" "${CONFIGURE_DIR}/configure.py" "$@"
+CONFIGURE_SCRIPT="${CONFIGURE_DIR}/configure.py"
 
-echo "Configuration finished"
+if [ ! -f "$CONFIGURE_SCRIPT" ]; then
+  echo "Error: configure.py was not found in $CONFIGURE_DIR" >&2
+  exit 1
+fi
 
+echo "Using Python: $PYTHON_BIN_PATH"
+
+# Run configuration
+"$PYTHON_BIN_PATH" "$CONFIGURE_SCRIPT" "$@"
+
+echo "Configuration finished successfully"
